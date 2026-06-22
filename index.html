@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>ChiroCare Review</title>
+<style>
+  /* ============== CONFIG — edit these for the client ============== */
+  /* Set in JS below: CLINIC_NAME, GOOGLE_REVIEW_URL, OWNER_PHONE */
+  /* =============================================================== */
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #0b141a;
+    display: flex;
+    justify-content: center;
+  }
+  .phone {
+    width: 100%;
+    max-width: 440px;
+    height: 100dvh;
+    background: #0b141a;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* ---- WhatsApp header ---- */
+  .wa-header {
+    background: #1f2c34;
+    color: #e9edef;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    flex-shrink: 0;
+  }
+  .wa-back { font-size: 22px; color: #aebac1; }
+  .wa-avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: #25d366; color: #0b141a;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 18px; flex-shrink: 0;
+  }
+  .wa-meta { line-height: 1.3; flex: 1; min-width: 0; }
+  .wa-name { font-weight: 600; font-size: 16px; }
+  .wa-status { font-size: 12px; color: #8696a0; }
+  .wa-icons { color: #aebac1; font-size: 18px; display: flex; gap: 18px; }
+
+  /* ---- Chat area ---- */
+  .wa-chat {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 12px 24px;
+    background-color: #0b141a;
+    background-image:
+      radial-gradient(rgba(255,255,255,0.015) 1px, transparent 1px);
+    background-size: 22px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .day-pill {
+    align-self: center;
+    background: #1f2c34;
+    color: #8696a0;
+    font-size: 12px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    margin-bottom: 6px;
+  }
+
+  .bubble {
+    max-width: 86%;
+    padding: 8px 10px 6px;
+    border-radius: 10px;
+    font-size: 14.5px;
+    line-height: 1.45;
+    color: #e9edef;
+    position: relative;
+    animation: pop .25s ease;
+  }
+  @keyframes pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .in { align-self: flex-start; background: #1f2c34; border-top-left-radius: 2px; }
+  .time { font-size: 10.5px; color: #8696a0; float: right; margin: 6px 0 -2px 10px; }
+
+  .review-card {
+    align-self: flex-start;
+    max-width: 86%;
+    background: #1f2c34;
+    border-radius: 10px;
+    border-top-left-radius: 2px;
+    overflow: hidden;
+  }
+  .review-card .head {
+    padding: 12px 12px 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .review-card .head .stars { color: #f5b500; font-size: 20px; letter-spacing: 3px; }
+  .review-card .head h3 { color: #e9edef; font-size: 15px; margin: 8px 0 4px; }
+  .review-card .head p { color: #8696a0; font-size: 13px; line-height: 1.4; }
+
+  .wa-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 13px;
+    background: none;
+    border: none;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    color: #53bdeb;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .wa-btn:active { background: rgba(255,255,255,0.04); }
+  .wa-btn .ic { font-size: 16px; }
+
+  /* ---- Feedback form screen ---- */
+  .screen {
+    position: absolute;
+    inset: 0;
+    background: #0b141a;
+    transform: translateX(100%);
+    transition: transform .3s ease;
+    display: flex;
+    flex-direction: column;
+    z-index: 5;
+  }
+  .screen.show { transform: translateX(0); }
+  .screen-head {
+    background: #1f2c34;
+    color: #e9edef;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-shrink: 0;
+  }
+  .screen-head .back { font-size: 22px; color: #aebac1; cursor: pointer; }
+  .screen-head .t { font-weight: 600; font-size: 16px; }
+  .screen-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px 22px;
+    color: #e9edef;
+  }
+  .brand-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .brand-row .logo {
+    width: 34px; height: 34px; border-radius: 8px; background: #25d366;
+    display: flex; align-items: center; justify-content: center; color: #0b141a; font-weight: 700;
+  }
+  .brand-row .bn { font-weight: 700; font-size: 16px; }
+  .form-title { font-size: 21px; font-weight: 700; margin: 18px 0 6px; }
+  .form-sub { color: #8696a0; font-size: 14px; line-height: 1.5; margin-bottom: 22px; }
+
+  .stars-pick { display: flex; gap: 10px; justify-content: center; margin: 10px 0 8px; }
+  .stars-pick span {
+    font-size: 40px; color: #3b4a54; cursor: pointer; transition: transform .1s, color .15s;
+  }
+  .stars-pick span.on { color: #f5b500; }
+  .stars-pick span:active { transform: scale(1.2); }
+  .rating-label { text-align: center; color: #8696a0; font-size: 13px; min-height: 18px; margin-bottom: 22px; }
+
+  label.fld { display: block; font-size: 13px; color: #8696a0; margin: 0 0 8px; }
+  textarea {
+    width: 100%; min-height: 130px; resize: vertical;
+    background: #1f2c34; border: 1px solid #2a3942; border-radius: 12px;
+    color: #e9edef; font-size: 15px; padding: 14px; font-family: inherit; line-height: 1.5;
+  }
+  textarea::placeholder { color: #58707d; }
+  textarea:focus { outline: none; border-color: #25d366; }
+
+  .submit {
+    width: 100%; padding: 15px; margin-top: 20px;
+    background: #25d366; color: #0b141a; font-size: 16px; font-weight: 700;
+    border: none; border-radius: 30px; cursor: pointer; font-family: inherit;
+  }
+  .submit:disabled { background: #2a3942; color: #58707d; cursor: not-allowed; }
+  .submit:active:not(:disabled) { background: #1eb858; }
+
+  /* ---- Sent / done state ---- */
+  .done {
+    text-align: center; padding: 40px 24px; color: #e9edef;
+    display: none; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .done.show { display: flex; }
+  .done .check {
+    width: 76px; height: 76px; border-radius: 50%; background: #25d366; color: #0b141a;
+    display: flex; align-items: center; justify-content: center; font-size: 40px; margin-bottom: 18px;
+    animation: pop .3s ease;
+  }
+  .done h2 { font-size: 22px; margin-bottom: 8px; }
+  .done p { color: #8696a0; font-size: 14.5px; line-height: 1.6; max-width: 300px; }
+
+  .owner-preview {
+    margin-top: 26px; width: 100%; text-align: left;
+    background: #11202a; border: 1px solid #2a3942; border-radius: 12px; padding: 14px;
+  }
+  .owner-preview .lbl { font-size: 11px; color: #25d366; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; margin-bottom: 8px; }
+  .owner-preview .line { font-size: 13.5px; color: #cdd6db; margin-bottom: 5px; line-height: 1.5; }
+  .owner-preview .line b { color: #e9edef; }
+
+  /* toast */
+  .toast {
+    position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%) translateY(20px);
+    background: #1f2c34; color: #e9edef; padding: 12px 18px; border-radius: 24px;
+    font-size: 14px; opacity: 0; transition: all .3s; z-index: 20; box-shadow: 0 6px 24px rgba(0,0,0,.4);
+    display: flex; align-items: center; gap: 8px; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+  <div class="phone">
+
+    <!-- ===== WhatsApp chat screen ===== -->
+    <div class="wa-header">
+      <span class="wa-back">‹</span>
+      <div class="wa-avatar" id="avatar">C</div>
+      <div class="wa-meta">
+        <div class="wa-name" id="headerName">ChiroCare Clinic</div>
+        <div class="wa-status">online</div>
+      </div>
+      <div class="wa-icons"><span>📹</span><span>📞</span></div>
+    </div>
+
+    <div class="wa-chat" id="chat">
+      <div class="day-pill">TODAY</div>
+
+      <div class="bubble in">
+        Hi! 👋 Thanks for visiting us today.<span class="time">10:42</span>
+      </div>
+
+      <div class="review-card">
+        <div class="head">
+          <div class="stars">★★★★★</div>
+          <h3>How was your visit?</h3>
+          <p>Your feedback helps us care for you better. It takes 10 seconds.</p>
+        </div>
+        <button class="wa-btn" onclick="great()">
+          <span class="ic">😊</span> It was great
+        </button>
+        <button class="wa-btn" onclick="openFeedback()">
+          <span class="ic">😕</span> Not good
+        </button>
+      </div>
+    </div>
+
+    <!-- ===== Private feedback screen (for "Not good") ===== -->
+    <div class="screen" id="feedbackScreen">
+      <div class="screen-head">
+        <span class="back" onclick="closeFeedback()">‹</span>
+        <span class="t">Share your experience</span>
+      </div>
+
+      <div class="screen-body" id="formBody">
+        <div class="brand-row">
+          <div class="logo">C</div>
+          <div class="bn" id="formBrand">ChiroCare Clinic</div>
+        </div>
+        <div class="form-title">We're sorry it wasn't great</div>
+        <div class="form-sub">Tell us what happened — this goes straight to the clinic owner privately so we can make it right.</div>
+
+        <div class="stars-pick" id="starsPick">
+          <span data-v="1">★</span><span data-v="2">★</span><span data-v="3">★</span><span data-v="4">★</span><span data-v="5">★</span>
+        </div>
+        <div class="rating-label" id="ratingLabel"></div>
+
+        <label class="fld">What did you experience?</label>
+        <textarea id="feedbackText" placeholder="Tell us in your own words…" oninput="checkForm()"></textarea>
+
+        <button class="submit" id="submitBtn" disabled onclick="submitFeedback()">Send privately to owner</button>
+      </div>
+
+      <div class="done" id="doneBody">
+        <div class="check">✓</div>
+        <h2>Sent privately</h2>
+        <p>Thank you. The clinic owner has received your feedback directly and will personally look into it.</p>
+        <div class="owner-preview">
+          <div class="lbl">↳ Delivered to owner</div>
+          <div class="line"><b>Rating:</b> <span id="pvRating">—</span></div>
+          <div class="line"><b>Message:</b> <span id="pvMsg">—</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"><span>🔗</span><span id="toastMsg">Opening Google…</span></div>
+  </div>
+
+<script>
+  /* ====================== CONFIG ====================== */
+  const CLINIC_NAME = "ChiroCare Clinic";
+  // Paste the clinic's Google review link here (Google Business "ask for reviews" link):
+  const GOOGLE_REVIEW_URL = "https://search.google.com/local/writereview?placeid=PASTE_PLACE_ID_HERE";
+  // Owner WhatsApp number for the private route (in real build, server forwards the form to this number):
+  const OWNER_PHONE = "919999999999";
+  /* =================================================== */
+
+  // apply config
+  document.getElementById('headerName').textContent = CLINIC_NAME;
+  document.getElementById('formBrand').textContent = CLINIC_NAME;
+  document.getElementById('avatar').textContent = CLINIC_NAME.charAt(0);
+
+  let rating = 0;
+  const labels = { 1:"Poor", 2:"Not great", 3:"Okay", 4:"Good", 5:"Excellent" };
+
+  // ----- "It was great" → Google -----
+  function great() {
+    showToast("Opening Google reviews…");
+    setTimeout(() => { window.open(GOOGLE_REVIEW_URL, "_blank"); }, 700);
+  }
+
+  // ----- "Not good" → private form -----
+  function openFeedback() { document.getElementById('feedbackScreen').classList.add('show'); }
+  function closeFeedback() {
+    document.getElementById('feedbackScreen').classList.remove('show');
+    // reset after slide-out
+    setTimeout(resetForm, 300);
+  }
+  function resetForm() {
+    rating = 0; paintStars();
+    document.getElementById('ratingLabel').textContent = "";
+    document.getElementById('feedbackText').value = "";
+    document.getElementById('formBody').style.display = "block";
+    document.getElementById('doneBody').classList.remove('show');
+    checkForm();
+  }
+
+  // stars
+  const starEls = document.querySelectorAll('#starsPick span');
+  starEls.forEach(s => s.addEventListener('click', () => {
+    rating = +s.dataset.v;
+    paintStars();
+    document.getElementById('ratingLabel').textContent = labels[rating];
+    checkForm();
+  }));
+  function paintStars() {
+    starEls.forEach(s => s.classList.toggle('on', +s.dataset.v <= rating));
+  }
+
+  function checkForm() {
+    const txt = document.getElementById('feedbackText').value.trim();
+    document.getElementById('submitBtn').disabled = !(rating > 0 && txt.length > 0);
+  }
+
+  function submitFeedback() {
+    const txt = document.getElementById('feedbackText').value.trim();
+    // In production: POST to your server → server sends to OWNER_PHONE via WhatsApp / DB.
+    document.getElementById('pvRating').textContent = "★".repeat(rating) + "☆".repeat(5 - rating) + "  (" + labels[rating] + ")";
+    document.getElementById('pvMsg').textContent = txt;
+    document.getElementById('formBody').style.display = "none";
+    document.getElementById('doneBody').classList.add('show');
+  }
+
+  // toast
+  let toastTimer;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    document.getElementById('toastMsg').textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+</script>
+</body>
+  </html>
+  
